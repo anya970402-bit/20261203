@@ -1,0 +1,539 @@
+<!DOCTYPE html> <!-- 宣告文件類型為 HTML5 -->
+<html lang="zh-Hant"> <!-- 設定網頁語言為繁體中文 -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 大耳狗夢幻島嶼集章大冒險</title>
+
+    <link rel="stylesheet" type="text/css" href="style.css">
+    <script src="libraries/p5.min.js"></script>
+    <script src="libraries/p5.sound.min.js"></script>
+
+    <style>
+      #start-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(182, 218, 244, 0.62);
+        backdrop-filter: blur(6px);
+        z-index: 30;
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      }
+      .setup-card {
+        width: min(92vw, 400px);
+        background: #fffdfb;
+        border: 3px solid #9ec8ea;
+        border-radius: 24px;
+        padding: 24px 26px;
+        box-shadow: 0 14px 34px rgba(66, 98, 136, 0.22);
+        color: #46506b;
+      }
+      .setup-card h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        text-align: center;
+        color: #3d6b99;
+      }
+      .setup-card p.subtitle {
+        margin: 0 0 18px;
+        font-size: 13px;
+        text-align: center;
+        color: #77849e;
+      }
+      .field-group {
+        margin-bottom: 16px;
+      }
+      .field-group label {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #485470;
+      }
+      .field-group input[type="text"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 2px solid #c7dff2;
+        font-size: 15px;
+        color: #3e4861;
+        background: #f9fcff;
+        outline: none;
+      }
+      .field-group input[type="text"]:focus {
+        border-color: #7ab4e3;
+      }
+      .option-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .choice-btn {
+        flex: 1;
+        min-width: 110px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        border: 2px solid #d5e6f5;
+        background: #f7fbff;
+        color: #4a5673;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .choice-btn.active {
+        border-color: #69a9df;
+        background: #e3f2fd;
+        color: #2b5c8a;
+      }
+      .swatch-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .swatch-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        border: 2px solid #dce8f2;
+        background: #ffffff;
+        color: #4a5673;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .swatch-btn.active {
+        border-color: #69a9df;
+        background: #edf6fe;
+      }
+      .swatch-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(70, 80, 107, 0.25);
+      }
+      #start-game-btn {
+        width: 100%;
+        margin-top: 8px;
+        padding: 12px 16px;
+        border: none;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #74b7eb, #5b9fd8);
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(78, 138, 190, 0.35);
+      }
+      #start-game-btn:hover {
+        filter: brightness(1.04);
+      }
+
+      /* 左上角集章打勾進度面板 */
+      #stamp-hud {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        z-index: 15;
+        display: none;
+        background: rgba(255, 253, 250, 0.94);
+        border: 2.5px solid #f5a352;
+        border-radius: 18px;
+        padding: 12px 16px;
+        box-shadow: 0 8px 22px rgba(74, 92, 120, 0.18);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        color: #46506b;
+      }
+      #stamp-hud .hud-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #d96b1f;
+        margin-bottom: 8px;
+      }
+      .stamp-slots {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .stamp-slot {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 2.5px solid #f5923e;
+        background: #fff9f2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 900;
+        color: #d97828;
+        transition: all 0.2s ease;
+      }
+      .stamp-slot.done {
+        background: #ff8c2e;
+        border-color: #e06a0b;
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(245, 130, 42, 0.4);
+      }
+
+      /* 數學選擇題彈窗 */
+      #quiz-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(58, 76, 102, 0.42);
+        backdrop-filter: blur(4px);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      }
+      .quiz-card {
+        width: min(92vw, 420px);
+        background: #fffdfb;
+        border: 3px solid #f6a04d;
+        border-radius: 24px;
+        padding: 22px 24px;
+        box-shadow: 0 16px 36px rgba(52, 68, 96, 0.26);
+        color: #444f6b;
+        position: relative;
+      }
+      .quiz-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #fff0e0;
+        color: #d96b1f;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      .quiz-question {
+        font-size: 19px;
+        font-weight: 800;
+        color: #364361;
+        margin: 0 0 16px;
+        line-height: 1.45;
+      }
+      .quiz-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .quiz-opt-btn {
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 2px solid #d7e6f5;
+        background: #f7fbff;
+        color: #3e4b69;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s ease;
+      }
+      .quiz-opt-btn:hover {
+        border-color: #f5923e;
+        background: #fff6ed;
+      }
+      .quiz-feedback {
+        margin-top: 14px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .wrong-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #ffe5e8;
+        color: #e0314b;
+        font-size: 20px;
+        font-weight: 900;
+      }
+      .quiz-close-btn {
+        margin-top: 12px;
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 12px;
+        border: 1.5px solid #d5dfec;
+        background: #f4f7fb;
+        color: #5b6885;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      /* 全部答對完成訊息 */
+      #complete-banner {
+        position: fixed;
+        top: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 28;
+        display: none;
+        background: linear-gradient(135deg, #ff9f43, #ff7b29);
+        color: #ffffff;
+        padding: 14px 26px;
+        border-radius: 999px;
+        border: 3px solid #fff7eb;
+        box-shadow: 0 12px 28px rgba(224, 106, 11, 0.36);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        font-size: 17px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+      }
+
+      #hud-tip {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 10;
+        display: none;
+        padding: 8px 14px;
+        border-radius: 12px;
+        background: rgba(255, 253, 250, 0.9);
+        border: 1.5px solid #b6d8f2;
+        color: #485470;
+        font-size: 13px;
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="start-overlay">
+      <div class="setup-card">
+        <h1>大耳狗島嶼集章冒險</h1>
+        <p class="subtitle">設定你的角色造型與暱稱，用上下左右鍵踩上 5 個橘色圓圈答題集章！</p>
+
+        <div class="field-group">
+          <label for="nickname-input">玩家暱稱（最多 12 字）</label>
+          <input id="nickname-input" type="text" maxlength="12" placeholder="輸入暱稱（預設：大耳狗旅人）" />
+        </div>
+
+        <div class="field-group">
+          <label>頭飾造型</label>
+          <div class="option-row" id="acc-type-group">
+            <button type="button" class="choice-btn active" data-acc="pinkBow">🎀 蝴蝶結</button>
+            <button type="button" class="choice-btn" data-acc="pinkFlower">🌸 小花</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>配飾顏色</label>
+          <div class="swatch-row" id="acc-color-group">
+            <button type="button" class="swatch-btn active" data-rgb="246,152,182">
+              <span class="swatch-dot" style="background: rgb(246,152,182);"></span>草莓粉
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="142,198,238">
+              <span class="swatch-dot" style="background: rgb(142,198,238);"></span>天空藍
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="248,216,118">
+              <span class="swatch-dot" style="background: rgb(248,216,118);"></span>奶油黃
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="194,166,238">
+              <span class="swatch-dot" style="background: rgb(194,166,238);"></span>薰衣草紫
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>大耳狗毛色</label>
+          <div class="swatch-row" id="coat-color-group">
+            <button type="button" class="swatch-btn active" data-rgb="252,250,246">
+              <span class="swatch-dot" style="background: rgb(252,250,246);"></span>經典乳白
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="248,228,158">
+              <span class="swatch-dot" style="background: rgb(248,228,158);"></span>檸檬黃
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="226,188,156">
+              <span class="swatch-dot" style="background: rgb(226,188,156);"></span>奶茶棕
+            </button>
+            <button type="button" class="swatch-btn" data-rgb="214,232,248">
+              <span class="swatch-dot" style="background: rgb(214,232,248);"></span>棉花藍
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="start-game-btn">開始遊戲</button>
+      </div>
+    </div>
+
+    <!-- 左上角集章打勾進度 -->
+    <div id="stamp-hud">
+      <div class="hud-title" id="stamp-progress-text">數學集章進度：0 / 5</div>
+      <div class="stamp-slots" id="stamp-slots">
+        <div class="stamp-slot" data-slot="0">1</div>
+        <div class="stamp-slot" data-slot="1">2</div>
+        <div class="stamp-slot" data-slot="2">3</div>
+        <div class="stamp-slot" data-slot="3">4</div>
+        <div class="stamp-slot" data-slot="4">5</div>
+      </div>
+    </div>
+
+    <!-- 全部答對完成訊息 -->
+    <div id="complete-banner">🎉 恭喜完成！5 個數學集章全部答對獲得！</div>
+
+    <!-- 數學選擇題彈窗 -->
+    <div id="quiz-modal">
+      <div class="quiz-card">
+        <div class="quiz-badge" id="quiz-badge">集章點 #1 數學考題</div>
+        <p class="quiz-question" id="quiz-question">題目載入中...</p>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+        <button type="button" class="quiz-close-btn" id="quiz-close-btn">暫時離開題目</button>
+      </div>
+    </div>
+
+    <div id="hud-tip">↑ ↓ ← → 方向鍵移動角色｜拖曳滑鼠旋轉視角｜滾輪縮放</div>
+
+    <script src="scene.js"></script>
+    <script src="sketch.js"></script>
+
+    <script>
+      (function () {
+        let selectedAccType = "pinkBow";
+        let selectedAccColor = [246, 152, 182];
+        let selectedCoatColor = [252, 250, 246];
+        let activeStampId = null;
+
+        function parseRgb(str, fallback) {
+          if (!str) return fallback;
+          const parts = str.split(",").map((n) => Number(n.trim()));
+          return parts.length === 3 && parts.every((n) => !Number.isNaN(n)) ? parts : fallback;
+        }
+
+        document.querySelectorAll("#acc-type-group .choice-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#acc-type-group .choice-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedAccType = btn.dataset.acc || "pinkBow";
+          });
+        });
+
+        document.querySelectorAll("#acc-color-group .swatch-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#acc-color-group .swatch-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedAccColor = parseRgb(btn.dataset.rgb, [246, 152, 182]);
+          });
+        });
+
+        document.querySelectorAll("#coat-color-group .swatch-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#coat-color-group .swatch-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedCoatColor = parseRgb(btn.dataset.rgb, [252, 250, 246]);
+          });
+        });
+
+        window.updateStampProgressUI = function (stamps) {
+          const solvedCount = stamps.filter((s) => s.solved).length;
+          const titleEl = document.getElementById("stamp-progress-text");
+          if (titleEl) {
+            titleEl.textContent = `數學集章進度：${solvedCount} / ${stamps.length}`;
+          }
+          stamps.forEach((st, idx) => {
+            const slotEl = document.querySelector(`.stamp-slot[data-slot="${idx}"]`);
+            if (!slotEl) return;
+            if (st.solved) {
+              slotEl.classList.add("done");
+              slotEl.textContent = "✓";
+            } else {
+              slotEl.classList.remove("done");
+              slotEl.textContent = String(idx + 1);
+            }
+          });
+          if (solvedCount === stamps.length && stamps.length > 0) {
+            const banner = document.getElementById("complete-banner");
+            if (banner) banner.style.display = "block";
+          }
+        };
+
+        window.openStampQuizModal = function (stamp) {
+          if (!stamp || stamp.solved) return;
+          activeStampId = stamp.id;
+          const modal = document.getElementById("quiz-modal");
+          const badge = document.getElementById("quiz-badge");
+          const qEl = document.getElementById("quiz-question");
+          const optsEl = document.getElementById("quiz-options");
+          const fbEl = document.getElementById("quiz-feedback");
+
+          badge.textContent = `集章點 #${stamp.id + 1} 數學選擇題`;
+          qEl.textContent = stamp.question;
+          fbEl.innerHTML = "";
+          optsEl.innerHTML = "";
+
+          const labels = ["A", "B", "C", "D"];
+          stamp.options.forEach((optText, optIdx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "quiz-opt-btn";
+            btn.textContent = `${labels[optIdx]}. ${optText}`;
+            btn.addEventListener("click", () => {
+              if (optIdx === stamp.answerIndex) {
+                if (window.worldScene) {
+                  window.worldScene.markStampSolved(stamp.id);
+                }
+                modal.style.display = "none";
+                activeStampId = null;
+              } else {
+                fbEl.innerHTML = `<span class="wrong-mark">✕</span><span style="color:#e0314b;">答錯了，再算算看！</span>`;
+              }
+            });
+            optsEl.appendChild(btn);
+          });
+
+          modal.style.display = "flex";
+        };
+
+        document.getElementById("quiz-close-btn").addEventListener("click", () => {
+          const modal = document.getElementById("quiz-modal");
+          if (modal) modal.style.display = "none";
+          if (window.worldScene && activeStampId !== null) {
+            window.worldScene.snoozeStamp(activeStampId);
+          }
+          activeStampId = null;
+        });
+
+        document.getElementById("start-game-btn").addEventListener("click", () => {
+          const nickInput = document.getElementById("nickname-input");
+          const nickname = nickInput ? nickInput.value : "大耳狗旅人";
+          const config = {
+            nickname: nickname,
+            accType: selectedAccType,
+            accColor: selectedAccColor,
+            coat: selectedCoatColor
+          };
+
+          window.pendingPlayerConfig = config;
+          if (window.worldScene && typeof window.worldScene.startGame === "function") {
+            window.worldScene.startGame(config);
+          }
+
+          const overlay = document.getElementById("start-overlay");
+          const tip = document.getElementById("hud-tip");
+          const stampHud = document.getElementById("stamp-hud");
+          if (overlay) overlay.style.display = "none";
+          if (tip) tip.style.display = "block";
+          if (stampHud) stampHud.style.display = "block";
+        });
+      })();
+    </script>
+  </body>
+</html>
